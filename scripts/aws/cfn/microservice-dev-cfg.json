@@ -35,7 +35,6 @@
     "InformalStreamEventManagerLambdaMaximumBatchingWindowInSeconds": "20",
     "InformalMaximumRetryAttemptsValueStream": "5",
     "InformalStreamEventManagerMaximumRecordAge": "604800",
-    "EnableStreamEventManagerLagAlarms": "true",
     "CpuArchitecture": "ARM"
   }
 }

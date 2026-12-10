@@ -478,22 +478,17 @@ Parameters:
     Default: 'false'
     AllowedValues: [ 'true', 'false' ]
 
-  EnableStreamEventManagerLagAlarms:
-    Type: String
-    Default: 'false'
-    AllowedValues: ['true', 'false']
-
-  StreamEventManagerLagThresholdMillis:
+  StreamEventManagerLagAlarmThresholdMillis:
     Type: Number
-    Default: 3600000
+    Default: 7200000
 
   StreamEventManagerLagPeriodSeconds:
     Type: Number
     Default: 60
 
-  StreamEventManagerLagEvaluationPeriods:
+  StreamEventManagerLagAlarmEvaluationPeriods:
     Type: Number
-    Default: 30
+    Default: 1
 
   StreamEventManagerLagTreatMissingData:
     Type: String
@@ -507,10 +502,7 @@ Parameters:
     AllowedValues: [ 'ARM', 'AMD' ]
 
 Conditions:
-  CreateStreamEventManagerLagAlarm: !Equals [!Ref EnableStreamEventManagerLagAlarms, 'true']
-  CreateInformalStreamEventManagerLagAlarm: !And
-    - !Condition CreateStreamEventManagerLagAlarm
-    - !Equals [!Ref InformalStreamEventManagerEventSourceMappingEnabled, 'true']
+  CreateInformalStreamEventManagerLagAlarm: !Equals [!Ref InformalStreamEventManagerEventSourceMappingEnabled, 'true']
 
 Resources:
 
@@ -810,16 +802,15 @@ Resources:
 
   StreamEventManagerKinesisLagAlarm:
     Type: AWS::CloudFormation::Stack
-    Condition: CreateStreamEventManagerLagAlarm
     Properties:
       TemplateURL: !Sub "${TemplateBucketBaseUrl}/fragments/esm-alarm.yaml"
       Parameters:
         AlarmName: !Sub "${ProjectName}-StreamEventManagerLambda-Mapping-IteratorAge-Alarm"
         AlarmSNSTopicArn: !Ref AlarmSNSTopicArn
         EventSourceMappingUUID: !Ref StreamEventManagerLambdaKinesisSource
-        LagThresholdMillis: !Ref StreamEventManagerLagThresholdMillis
+        LagThresholdMillis: !Ref StreamEventManagerLagAlarmThresholdMillis
         PeriodSeconds: !Ref StreamEventManagerLagPeriodSeconds
-        EvaluationPeriods: !Ref StreamEventManagerLagEvaluationPeriods
+        EvaluationPeriods: !Ref StreamEventManagerLagAlarmEvaluationPeriods
         TreatMissingData: !Ref StreamEventManagerLagTreatMissingData
 
   InformalStreamEventManagerKinesisLagAlarm:
@@ -831,9 +822,9 @@ Resources:
         AlarmName: !Sub "${ProjectName}-InformalStreamEventManagerLambda-Mapping-IteratorAge-Alarm"
         AlarmSNSTopicArn: !Ref AlarmSNSTopicArn
         EventSourceMappingUUID: !Ref StreamEventManagerLambdaAliasKinesisSource
-        LagThresholdMillis: !Ref StreamEventManagerLagThresholdMillis
+        LagThresholdMillis: !Ref StreamEventManagerLagAlarmThresholdMillis
         PeriodSeconds: !Ref StreamEventManagerLagPeriodSeconds
-        EvaluationPeriods: !Ref StreamEventManagerLagEvaluationPeriods
+        EvaluationPeriods: !Ref StreamEventManagerLagAlarmEvaluationPeriods
         TreatMissingData: !Ref StreamEventManagerLagTreatMissingData
 
   StreamEventManagerLambdaKinesisFailuresAlarm:
