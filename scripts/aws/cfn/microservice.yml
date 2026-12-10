@@ -478,11 +478,31 @@ Parameters:
     Default: 'false'
     AllowedValues: [ 'true', 'false' ]
 
+  StreamEventManagerLagAlarmThresholdMillis:
+    Type: Number
+    Default: 7200000
+
+  StreamEventManagerLagPeriodSeconds:
+    Type: Number
+    Default: 60
+
+  StreamEventManagerLagAlarmEvaluationPeriods:
+    Type: Number
+    Default: 1
+
+  StreamEventManagerLagTreatMissingData:
+    Type: String
+    Default: notBreaching
+    AllowedValues: [breaching, notBreaching, ignore, missing]
+
   CpuArchitecture:
     Type: String
     Default: 'ARM'
     Description: CPU architecture for the Fargate tasks
     AllowedValues: [ 'ARM', 'AMD' ]
+
+Conditions:
+  CreateInformalStreamEventManagerLagAlarm: !Equals [!Ref InformalStreamEventManagerEventSourceMappingEnabled, 'true']
 
 Resources:
 
@@ -779,6 +799,33 @@ Resources:
       FilterCriteria:
         Filters:
           - Pattern: !Sub '{"data": {"eventName": ["INSERT"], "tableName": ["${PnTimelinesTableName}"], "dynamodb": { "NewImage": {"communicationType": {"S": [{ "exists": true }]}} }}}'
+
+  StreamEventManagerKinesisLagAlarm:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub "${TemplateBucketBaseUrl}/fragments/esm-alarm.yaml"
+      Parameters:
+        AlarmName: !Sub "${ProjectName}-StreamEventManagerLambda-Mapping-IteratorAge-Alarm"
+        AlarmSNSTopicArn: !Ref AlarmSNSTopicArn
+        EventSourceMappingUUID: !Ref StreamEventManagerLambdaKinesisSource
+        LagThresholdMillis: !Ref StreamEventManagerLagAlarmThresholdMillis
+        PeriodSeconds: !Ref StreamEventManagerLagPeriodSeconds
+        EvaluationPeriods: !Ref StreamEventManagerLagAlarmEvaluationPeriods
+        TreatMissingData: !Ref StreamEventManagerLagTreatMissingData
+
+  InformalStreamEventManagerKinesisLagAlarm:
+    Type: AWS::CloudFormation::Stack
+    Condition: CreateInformalStreamEventManagerLagAlarm
+    Properties:
+      TemplateURL: !Sub "${TemplateBucketBaseUrl}/fragments/esm-alarm.yaml"
+      Parameters:
+        AlarmName: !Sub "${ProjectName}-InformalStreamEventManagerLambda-Mapping-IteratorAge-Alarm"
+        AlarmSNSTopicArn: !Ref AlarmSNSTopicArn
+        EventSourceMappingUUID: !Ref StreamEventManagerLambdaAliasKinesisSource
+        LagThresholdMillis: !Ref StreamEventManagerLagAlarmThresholdMillis
+        PeriodSeconds: !Ref StreamEventManagerLagPeriodSeconds
+        EvaluationPeriods: !Ref StreamEventManagerLagAlarmEvaluationPeriods
+        TreatMissingData: !Ref StreamEventManagerLagTreatMissingData
 
   StreamEventManagerLambdaKinesisFailuresAlarm:
     Type: AWS::CloudWatch::Alarm
